@@ -1,13 +1,22 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { join } from 'path';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('api');
   // Sin CORS a propósito: a este back solo lo llaman otros backs, nunca un navegador.
+
+  const indexHtml = join(__dirname, '..', 'index.html');
+  const http = app.getHttpAdapter().getInstance();
+  http.get(['/', '/api'], (_req: Request, res: Response) => {
+    res.sendFile(indexHtml);
+  });
 
   const config = new DocumentBuilder()
     .setTitle('API SUSCRIPCIONES')

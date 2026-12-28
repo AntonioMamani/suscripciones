@@ -21,13 +21,19 @@ export class DetalleComboDto extends OmitType(CrearDescuentoPlanDto, [
 ] as const) {}
 
 export class CrearComboDto {
-  @ApiProperty()
+  @ApiProperty({
+    description: 'De qué cliente: el id_cliente que devolvió POST /clientes',
+    example: 2,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   id_cliente!: number;
 
-  @ApiProperty({ example: 'Combo Logística + Planner' })
+  @ApiProperty({
+    description: 'Nombre del combo; sale como motivo del descuento',
+    example: 'Combo Logística + Planner',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(150)
@@ -38,8 +44,20 @@ export class CrearComboDto {
     description:
       'Uno por suscripción, de sistemas distintos. El descuento se aplica a los próximos periodos que se creen',
     example: [
-      { id_plan_suscripcion: 1, valor: 10, limite_periodos: 2 },
-      { id_plan_suscripcion: 2, valor: 10, limite_periodos: 2 },
+      {
+        id_plan_suscripcion: 3,
+        tipo_descuento: 'PORCENTAJE',
+        valor: 10,
+        aplica_a: 'TODOS',
+        limite_periodos: 2,
+      },
+      {
+        id_plan_suscripcion: 4,
+        tipo_descuento: 'PORCENTAJE',
+        valor: 10,
+        aplica_a: 'TODOS',
+        limite_periodos: 2,
+      },
     ],
   })
   @IsArray()
@@ -50,7 +68,10 @@ export class CrearComboDto {
 }
 
 export class FinalizarComboDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Por qué termina',
+    example: 'El cliente lo pidió',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(300)
@@ -58,14 +79,17 @@ export class FinalizarComboDto {
 }
 
 export class ListarCombosQueryDto extends PaginacionQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Para ver solo los de un cliente' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   id_cliente?: number;
 
-  @ApiPropertyOptional({ enum: ['ACTIVO', 'FINALIZADO'] })
+  @ApiPropertyOptional({
+    description: 'Vacío = todos',
+    enum: ['ACTIVO', 'FINALIZADO'],
+  })
   @IsOptional()
   @IsIn(['ACTIVO', 'FINALIZADO'])
   estado?: string;

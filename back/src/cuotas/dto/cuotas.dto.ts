@@ -19,8 +19,9 @@ export const METODOS_PAGO = [
 
 export class RegistrarCuotaDto {
   @ApiProperty({
-    description: 'En MENSUAL debe ser igual al saldo pendiente',
-    example: 100,
+    description:
+      'Cuánto pagó. En MENSUAL tiene que ser todo el saldo; en ANUAL, LICENCIA y SOPORTE puede ser una parte',
+    example: 900,
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -28,23 +29,26 @@ export class RegistrarCuotaDto {
   monto_pagado!: number;
 
   @ApiProperty({
-    description: 'Día en que se pagó, no posterior a hoy',
-    example: '2026-12-10',
+    description: 'Día en que pagó. No puede ser posterior a hoy',
+    example: '2026-12-28',
   })
   @IsFechaCalendario('fecha_pago')
   fecha_pago!: string;
 
-  @ApiProperty({ enum: METODOS_PAGO })
+  @ApiProperty({ description: 'Cómo pagó', enum: METODOS_PAGO, example: 'QR' })
   @IsIn(METODOS_PAGO)
   metodo_pago!: (typeof METODOS_PAGO)[number];
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Número del comprobante del banco o QR',
+    example: '123456',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   nro_comprobante_pago?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Nota interna', example: 'Pagó por QR' })
   @IsOptional()
   @IsString()
   @MaxLength(500)

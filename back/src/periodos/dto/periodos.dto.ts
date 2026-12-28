@@ -24,23 +24,36 @@ export const ESTADOS_PERIODO = [
 ] as const;
 
 export class CrearPeriodoDto {
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      'Qué suscripción: el id_plan_suscripcion que devolvió POST /planes-suscripcion',
+    example: 3,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   id_plan_suscripcion!: number;
 
-  @ApiProperty({ enum: TIPOS_CARGO })
+  @ApiProperty({
+    description:
+      'Según el plan. MENSUAL: solo MENSUAL. ANUAL: solo ANUAL. PERPETUO: LICENCIA (una sola vez) o SOPORTE',
+    enum: TIPOS_CARGO,
+    example: 'MENSUAL',
+  })
   @IsIn(TIPOS_CARGO)
   tipo_cargo!: (typeof TIPOS_CARGO)[number];
 
-  @ApiProperty({ example: '2026-12-10' })
+  @ApiProperty({
+    description: 'Primer día que cubre el cobro; el último lo calcula la API',
+    example: '2026-12-01',
+  })
   @IsFechaCalendario('fecha_inicio_periodo')
   fecha_inicio_periodo!: string;
 
   @ApiPropertyOptional({
     description:
-      'Vehículos o almacenes a cobrar. Obligatorio si el plan cobra POR_UNIDAD (MENSUAL/ANUAL)',
+      'Cuántos vehículos, almacenes, etc. se cobran si el plan es POR_UNIDAD. En precio fijo deja 1 o borra la línea',
+    example: 1,
   })
   @IsOptional()
   @Type(() => Number)
@@ -49,7 +62,9 @@ export class CrearPeriodoDto {
   cantidad_unidades?: number;
 
   @ApiPropertyOptional({
-    description: 'Reemplaza el precio acordado solo en este periodo',
+    description:
+      'Otro precio solo para este cobro. Si no lo envías, usa el acordado',
+    example: 1000,
   })
   @IsOptional()
   @Type(() => Number)
@@ -57,7 +72,10 @@ export class CrearPeriodoDto {
   @Min(0)
   precio_unitario?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Nota interna',
+    example: 'Cobro de diciembre',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -65,17 +83,21 @@ export class CrearPeriodoDto {
 }
 
 export class ListarPeriodosQueryDto extends PaginacionQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Para ver solo un sistema. Vacío = todos',
+  })
   @IsOptional()
   @IsString()
   sistema?: string;
 
-  @ApiPropertyOptional({ description: 'ID de la empresa en su sistema' })
+  @ApiPropertyOptional({
+    description: 'Para ver solo una empresa: el ID que tiene en su sistema',
+  })
   @IsOptional()
   @IsString()
   id_externo?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Para ver solo los de una suscripción' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -83,32 +105,48 @@ export class ListarPeriodosQueryDto extends PaginacionQueryDto {
   id_plan_suscripcion?: number;
 
   @ApiPropertyOptional({
+    description:
+      'PENDIENTE: no pagó. PARCIAL: pagó una parte. PAGADO: completo. VENCIDO: pasó la fecha y debe. ANULADO: no cuenta. Vacío = todos menos los anulados',
     enum: ESTADOS_PERIODO,
-    description: 'Sin estado se excluyen los ANULADO',
   })
   @IsOptional()
   @IsIn(ESTADOS_PERIODO)
   estado?: string;
 
-  @ApiPropertyOptional({ enum: TIPOS_CARGO })
+  @ApiPropertyOptional({
+    description: 'Para ver solo un tipo de cobro',
+    enum: TIPOS_CARGO,
+  })
   @IsOptional()
   @IsIn(TIPOS_CARGO)
   tipo_cargo?: string;
 }
 
 export class DescuentoPeriodoDto {
-  @ApiProperty({ example: 'Descuento por fidelidad' })
+  @ApiProperty({
+    description: 'Por qué se rebaja; sale en el pre-recibo',
+    example: 'Descuento por fidelidad',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(200)
   motivo!: string;
 
-  @ApiPropertyOptional({ enum: TIPOS_DESCUENTO, default: 'PORCENTAJE' })
+  @ApiPropertyOptional({
+    description: 'PORCENTAJE: valor es un %. MONTO_FIJO: valor es dinero',
+    enum: TIPOS_DESCUENTO,
+    default: 'PORCENTAJE',
+    example: 'PORCENTAJE',
+  })
   @IsOptional()
   @IsIn(TIPOS_DESCUENTO)
   tipo_descuento?: (typeof TIPOS_DESCUENTO)[number];
 
-  @ApiProperty({ example: 10 })
+  @ApiProperty({
+    description:
+      'Cuánto se descuenta: 10 es 10 % o 10 de dinero, según tipo_descuento',
+    example: 10,
+  })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)

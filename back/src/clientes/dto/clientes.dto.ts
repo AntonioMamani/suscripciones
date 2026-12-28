@@ -8,25 +8,34 @@ import {
 } from 'class-validator';
 
 export class CrearClienteDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Quién paga', example: 'Cliente de prueba' })
   @IsNotEmpty()
   @IsString()
   @MaxLength(200)
   nombre!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'NIT del cliente. No se puede repetir',
+    example: '3000',
+  })
   @IsOptional()
   @IsNotEmpty()
   @IsString()
   @MaxLength(50)
   nit?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Correo de contacto',
+    example: 'cliente@example.com',
+  })
   @IsOptional()
   @IsEmail()
   correo?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Teléfono de contacto',
+    example: '70000000',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -36,12 +45,20 @@ export class CrearClienteDto {
 export class ActualizarClienteDto extends PartialType(CrearClienteDto) {}
 
 export class VincularEmpresaDto {
-  @ApiProperty({ example: 'LOGISTICA' })
+  @ApiProperty({
+    description:
+      'Código del sistema, en mayúsculas: LOGISTICA, PLANNER... Se ven en GET /sistemas',
+    example: 'LOGISTICA',
+  })
   @IsNotEmpty()
   @IsString()
   sistema!: string;
 
-  @ApiProperty({ description: 'ID de la empresa en su sistema', example: '15' })
+  @ApiProperty({
+    description:
+      'ID que la empresa tiene dentro de su sistema, como texto. Debe estar registrada con POST /empresas',
+    example: 'prueba-1',
+  })
   @IsNotEmpty()
   @IsString()
   id_externo!: string;

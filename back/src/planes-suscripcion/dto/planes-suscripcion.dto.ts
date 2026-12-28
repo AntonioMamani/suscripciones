@@ -19,34 +19,52 @@ import { PaginacionQueryDto } from 'src/common/pagination/dto/paginacion-query.d
 import { IsFechaCalendario } from 'src/utils/fechas-suscripcion';
 
 export class ContratarPlanDto {
-  @ApiProperty({ example: 'LOGISTICA' })
+  @ApiProperty({
+    description:
+      'Código del sistema, en mayúsculas: LOGISTICA, PLANNER... Se ven en GET /sistemas',
+    example: 'LOGISTICA',
+  })
   @IsNotEmpty()
   @IsString()
   sistema!: string;
 
-  @ApiProperty({ description: 'ID de la empresa en su sistema', example: '15' })
+  @ApiProperty({
+    description:
+      'ID que la empresa tiene dentro de su sistema, como texto. Debe estar registrada con POST /empresas',
+    example: 'prueba-1',
+  })
   @IsNotEmpty()
   @IsString()
   id_externo!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      'Qué plan contrata. Se ve en GET /planes y debe ser del mismo sistema',
+    example: 1,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   id_plan!: number;
 
-  @ApiProperty({ example: '2026-12-10' })
+  @ApiProperty({ description: 'Desde cuándo vale', example: '2026-12-01' })
   @IsFechaCalendario('fecha_inicio')
   fecha_inicio!: string;
 
   @ApiPropertyOptional({
-    description: 'Si falta, se calcula con la duración del plan',
+    description:
+      'Hasta cuándo vale. Si no la envías, se calcula con la duración del plan. En PERPETUO se ignora',
+    example: '2027-01-01',
   })
   @IsOptional()
   @IsFechaCalendario('fecha_fin')
   fecha_fin?: string;
 
-  @ApiPropertyOptional({ description: 'Si falta, se usa el precio del plan' })
+  @ApiPropertyOptional({
+    description:
+      'Precio especial para esta empresa. Si no lo envías, queda el del plan',
+    example: 850,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -54,7 +72,9 @@ export class ContratarPlanDto {
   precio_final_acordado?: number;
 
   @ApiPropertyOptional({
-    description: 'Solo PERPETUO: cada cuántos meses se cobra soporte',
+    description:
+      'Solo PERPETUO: cada cuántos meses se cobra soporte. Va junto con precio_soporte',
+    example: 6,
   })
   @IsOptional()
   @Type(() => Number)
@@ -62,14 +82,23 @@ export class ContratarPlanDto {
   @Min(1)
   soporte_cada_meses?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Solo PERPETUO: cuánto cuesta cada soporte. Va junto con soporte_cada_meses',
+    example: 300,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   precio_soporte?: number;
 
-  @ApiPropertyOptional({ default: 'ACTIVO' })
+  @ApiPropertyOptional({
+    description:
+      'Etiqueta informativa: no bloquea ni da de baja. Para cancelar usa DELETE /planes-suscripcion/{id}',
+    default: 'ACTIVO',
+    example: 'ACTIVO',
+  })
   @IsOptional()
   @IsNotEmpty()
   @IsString()
@@ -78,14 +107,16 @@ export class ContratarPlanDto {
 
   @ApiPropertyOptional({
     description:
-      'Límites propios de esta empresa. Si faltan, se copian los del plan',
+      'Límites propios de esta empresa: reemplazan a todos los del plan. Si no los envías, se copian los del plan',
+    example: { vehiculos: 50 },
   })
   @IsOptional()
   @IsObject()
   limites?: Record<string, number>;
 
   @ApiPropertyOptional({
-    description: 'Extras de esta empresa; ganan a los del plan',
+    description:
+      'Funciones propias de esta empresa. Se suman a las del plan y, si se repiten, ganan estas',
     example: { gps_activado: true },
   })
   @IsOptional()
@@ -98,12 +129,16 @@ export class ActualizarPlanSuscripcionDto extends PartialType(
 ) {}
 
 export class ListarPlanesSuscripcionQueryDto extends PaginacionQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Para ver solo un sistema. Vacío = todos',
+  })
   @IsOptional()
   @IsString()
   sistema?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Para ver solo una empresa: el ID que tiene en su sistema',
+  })
   @IsOptional()
   @IsString()
   id_externo?: string;
