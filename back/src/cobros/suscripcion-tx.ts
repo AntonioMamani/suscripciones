@@ -78,6 +78,19 @@ export async function actualizarFechaFin(
   });
 }
 
+/** Al quedar pagado un periodo: solo extiende, nunca acorta una fecha de fin puesta a mano. */
+export async function extenderCobertura(
+  tx: Tx,
+  s: Parameters<typeof calcularFechaFinCobertura>[1] & {
+    fecha_fin: Date | null;
+  },
+  usuario: string,
+) {
+  const cobertura = await calcularFechaFinCobertura(tx, s);
+  if (cobertura && (!s.fecha_fin || cobertura > s.fecha_fin))
+    await actualizarFechaFin(tx, s.id_plan_suscripcion, cobertura, usuario);
+}
+
 /** Anula los recibos activos que cumplan el filtro. */
 export async function anularRecibos(
   tx: Tx,

@@ -89,7 +89,11 @@ export class DescuentosPlanService {
   }
 
   async eliminar(id: number, usuario: string) {
-    await this.exigir(id);
+    const promo = await this.exigir(id);
+    if (promo.id_combo)
+      return fallo(
+        `La promoción es parte del combo ${promo.id_combo}: finalice el combo`,
+      );
     const data = await this.prisma.client.descuentos_plan.update({
       where: { id_descuento_plan: id },
       data: {

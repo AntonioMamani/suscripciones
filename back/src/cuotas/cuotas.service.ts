@@ -6,6 +6,7 @@ import {
   anularRecibos,
   bloquearPorPeriodo,
   calcularFechaFinCobertura,
+  extenderCobertura,
 } from 'src/cobros/suscripcion-tx';
 import { EmpresasEmisorasService } from 'src/empresas-emisoras/empresas-emisoras.service';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -89,16 +90,7 @@ export class CuotasService {
         actualizado.estado === 'PAGADO' &&
         CON_COBERTURA.includes(periodo.tipo_cargo)
       ) {
-        // Pagar solo extiende: nunca acorta una fecha de fin puesta a mano.
-        const cobertura = await calcularFechaFinCobertura(tx, s);
-        if (cobertura && (!s.fecha_fin || cobertura > s.fecha_fin)) {
-          await actualizarFechaFin(
-            tx,
-            s.id_plan_suscripcion,
-            cobertura,
-            usuario,
-          );
-        }
+        await extenderCobertura(tx, s, usuario);
       }
 
       return exito(

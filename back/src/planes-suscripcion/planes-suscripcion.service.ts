@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { finalizarCombosDeSuscripcion } from 'src/combos/combo-tx';
 import {
   construirMeta,
   resolverPagina,
@@ -179,18 +180,32 @@ export class PlanesSuscripcionService {
     return exito('Suscripción actualizada exitosamente', data);
   }
 
-  /** Baja lógica: deja de estar vigente, pero lo que ya debe se sigue pudiendo cobrar. */
+  /**
+   * Baja lógica: deja de estar vigente, pero lo que ya debe se sigue pudiendo cobrar.
+   * Si era parte de un combo, el combo finaliza y los otros sistemas pierden el descuento que les quedaba.
+   */
   async eliminar(id: number, usuario: string) {
-    await this.exigir(id);
-    const data = await this.prisma.client.planes_suscripcion.update({
-      where: { id_plan_suscripcion: id },
-      data: {
-        esta_activo: false,
-        fecha_eliminacion: new Date(),
-        usuario_eliminacion: usuario,
-      },
+    const { empresa } = await this.exigir(id);
+    return this.prisma.client.$transaction(async (tx) => {
+      const combos = await finalizarCombosDeSuscripcion(
+        tx,
+        id,
+        empresa.id_cliente,
+        usuario,
+      );
+      const data = await tx.planes_suscripcion.update({
+        where: { id_plan_suscripcion: id },
+        data: {
+          esta_activo: false,
+          fecha_eliminacion: new Date(),
+          usuario_eliminacion: usuario,
+        },
+      });
+      const aviso = combos.length
+        ? `; combo finalizado: ${combos.join(', ')}`
+        : '';
+      return exito(`Suscripción ${id} dada de baja exitosamente${aviso}`, data);
     });
-    return exito(`Suscripción ${id} dada de baja exitosamente`, data);
   }
 
   private async exigir(id: number) {
