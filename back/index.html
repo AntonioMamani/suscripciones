@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía de integración para sistemas externos — API de Suscripciones</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      max-width: 1240px;
+      margin: 0 auto;
+      gap: 32px;
+      padding: 32px 24px 64px;
+    }
+
+    aside {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    aside h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    aside nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    aside a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 5px 8px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    aside a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    main {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 44px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    header.hero {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+
+    .badge-top {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      line-height: 1.25;
+      margin: 0 0 10px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      margin: 40px 0 14px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    section:first-of-type h2 {
+      border-top: none;
+      margin-top: 0;
+      padding-top: 0;
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      margin: 26px 0 10px;
+    }
+
+    p { margin: 0 0 14px; }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li { margin-bottom: 6px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      font-size: 0.87rem;
+      line-height: 1.55;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      padding: 14px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0 20px;
+      font-size: 0.94rem;
+    }
+
+    .callout.warn {
+      border-left-color: var(--warning);
+      background: var(--warning-soft);
+    }
+
+    .callout strong { color: var(--text); }
+
+    .method {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+    }
+
+    .method.get { background: #dcfce7; color: #166534; }
+    .method.post { background: #dbeafe; color: #1e40af; }
+    .method.patch { background: #fef3c7; color: #92400e; }
+    .method.delete { background: #fee2e2; color: #991b1b; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+
+    .flow-step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .flow-step .step-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .flow-step h4 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+    }
+
+    .flow-step p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .checklist li {
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 10px;
+    }
+
+    .checklist li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      aside { position: static; }
+      main { padding: 24px 20px; }
+      .flow { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .layout { display: block; padding: 0; }
+      aside { display: none; }
+      main { border: none; box-shadow: none; padding: 0; }
+      pre { white-space: pre-wrap; word-break: break-word; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <h2>Contenido</h2>
+      <nav>
+        <a href="#arquitectura">1. Arquitectura y modelo</a>
+        <a href="#alta-sistema">2. Alta del sistema (Admin)</a>
+        <a href="#planes">3. Creación de planes (Admin)</a>
+        <a href="#autenticacion">4. Autenticación y cabeceras</a>
+        <a href="#endpoints">5. Endpoints para sistemas</a>
+        <a href="#respuestas">6. Respuestas y errores</a>
+        <a href="#implementacion">7. Implementación recomendada</a>
+        <a href="#alcance">8. Alcance actual</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <span class="badge-top">API de Suscripciones</span>
+        <h1>Guía de integración para sistemas externos</h1>
+        <p class="lead">
+          Todo lo que necesita un sistema externo (<code>LOGISTICA</code>, <code>INVENTARIO</code>, <code>PLANNER</code> o cualquier nuevo producto) para integrarse con la API de Suscripciones.
+        </p>
+      </header>
+
+      <section id="arquitectura">
+        <h2>1. Arquitectura y modelo de integración</h2>
+        <ul>
+          <li><strong>Comunicación únicamente backend-a-backend:</strong> La API no habilita CORS a propósito. El sistema externo debe consumirla siempre desde su propio backend (nunca desde el navegador) para no exponer su <code>x-api-key</code>.</li>
+          <li><strong>URL base:</strong> <code>http://&lt;host&gt;:5010/api</code></li>
+          <li><strong>Documentación interactiva (Swagger):</strong> <code>http://&lt;host&gt;:5010/api/docs</code></li>
+          <li><strong>Identificación de empresas:</strong> Cada empresa se identifica de forma única por el par <code>(sistema, id_externo)</code>, donde <code>id_externo</code> es el ID que tiene esa empresa en su propio sistema guardado como <strong>texto</strong> (puede ser numérico como <code>"15"</code> o CUID/UUID como <code>"cm4abc"</code>).</li>
+          <li><strong>Sin webhooks actualmente:</strong> Aunque el modelo <code>sistemas</code> contempla un campo opcional <code>url_api</code>, hoy la API de Suscripciones no realiza llamadas salientes. Toda consulta es iniciada por el sistema externo (<em>pull</em>).</li>
+        </ul>
+
+        <h3>Separación de responsabilidades</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Rol</th>
+              <th>Responsabilidades</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Administrador</strong><br /><small>Backoffice de Suscripciones</small></td>
+              <td>Registra sistemas, emite claves API, crea el catálogo de planes, contrata/modifica/da de baja suscripciones, crea periodos de cobro, registra cuotas/pagos, gestiona clientes, combos, descuentos y emite pre-recibos/recibos.</td>
+            </tr>
+            <tr>
+              <td><strong>Sistema externo</strong></td>
+              <td>Sincroniza sus empresas (<code>POST /api/empresas</code>), consulta el estado de cuenta, límites y opciones (<code>GET /api/estado-cuenta</code>), consulta datos de solo lectura de su propio sistema, y <strong>hace cumplir los límites, opciones y avisos de mora</strong> dentro de su propia aplicación.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="alta-sistema">
+        <h2>2. Paso 1: Dar de alta el sistema (Administrador)</h2>
+        <p>Antes de que el sistema externo pueda consumir la API, el administrador debe registrarlo y generarle su clave.</p>
+
+        <h3>2.1 Registrar el sistema</h3>
+        <p><span class="method post">POST</span> <code>/api/sistemas</code> <em>(solo administrador)</em></p>
+        <pre><code>{
+  "codigo": "INVENTARIO",
+  "nombre": "Sistema de Inventarios y Ventas",
+  "url_api": "https://api.inventario.ejemplo.com"
+}</code></pre>
+        <ul>
+          <li><code>codigo</code>: obligatorio, único, en mayúsculas sin espacios (<code>^[A-Z][A-Z0-9_]{1,49}$</code>). No se puede cambiar después.</li>
+          <li><code>nombre</code>: obligatorio, máximo 150 caracteres.</li>
+          <li><code>url_api</code>: opcional, reservado para uso futuro.</li>
+        </ul>
+
+        <h3>2.2 Generar la clave de acceso del sistema</h3>
+        <p><span class="method post">POST</span> <code>/api/sistemas/{codigo}/clave</code> <em>(solo administrador)</em></p>
+        <pre><code>{
+  "isSuccess": true,
+  "message": "Clave generada: guárdala ahora, no se vuelve a mostrar",
+  "data": {
+    "codigo": "INVENTARIO",
+    "clave": "&lt;api-key-de-256-bits-en-base64url&gt;"
+  }
+}</code></pre>
+        <ul>
+          <li>La API guarda únicamente el hash SHA-256 de la clave. Si se pierde, se vuelve a invocar este endpoint (anula inmediatamente la clave anterior).</li>
+          <li>Para revocar el acceso sin borrar el sistema: <span class="method patch">PATCH</span> <code>/api/sistemas/{codigo}</code> con <code>{ "esta_activo": false }</code>.</li>
+        </ul>
+
+        <h3>2.3 (Opcional) Declarar límites y opciones conocidos en el código</h3>
+        <p>Si se desea que la API valide estrictamente los nombres de <code>limites</code>, <code>opciones</code> y <code>recurso_cobro</code> para el nuevo sistema, se deben agregar en <code>back/src/planes/caracteristicas.ts</code> y <code>front/src/caracteristicas.ts</code>:</p>
+        <pre><code>LOGISTICA: {
+  limites: ['vehiculos', 'clientes', 'viajes', 'unidades_arrastre', 'cotizaciones'],
+  opciones: ['gps_activado'],
+},
+INVENTARIO: {
+  limites: ['almacenes', 'productos', 'usuarios'],
+  opciones: ['permite_peps', 'permite_ueps', 'permite_promedio'],
+}</code></pre>
+        <div class="callout">
+          <strong>Sistemas nuevos sin listado:</strong> Si un sistema no está en <code>CARACTERISTICAS</code>, la API acepta cualquier nombre de clave siempre que en <code>limites</code> los valores sean enteros <code>&gt;= 0</code> y en <code>opciones</code> sean booleanos (<code>true</code>/<code>false</code>).
+        </div>
+      </section>
+
+      <section id="planes">
+        <h2>3. Paso 2: Cómo crear y estructurar los planes (Administrador)</h2>
+        <p>Los planes del sistema se crean en el catálogo con <span class="method post">POST</span> <code>/api/planes</code> <em>(solo administrador)</em>. Un sistema externo puede consultarlos después con <span class="method get">GET</span> <code>/api/planes</code>, pero no crearlos ni editarlos.</p>
+
+        <h3>Campos principales de <code>POST /api/planes</code></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo</th>
+              <th>Obligatorio</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>sistema</code></td><td><code>string</code></td><td>Sí</td><td>Código del sistema (ej. <code>"INVENTARIO"</code>).</td></tr>
+            <tr><td><code>nombre_plan</code></td><td><code>string</code></td><td>Sí</td><td>Nombre comercial del plan (máx. 100 caracteres, ej. <code>"PRO"</code>).</td></tr>
+            <tr><td><code>descripcion</code></td><td><code>string</code></td><td>No</td><td>Descripción interna o comercial (máx. 500 caracteres).</td></tr>
+            <tr><td><code>tipo_plan</code></td><td><code>enum</code></td><td>Sí</td><td><code>"MENSUAL"</code> (1 mes), <code>"ANUAL"</code> (12 meses) o <code>"PERPETUO"</code> (sin fecha de fin).</td></tr>
+            <tr><td><code>precio</code></td><td><code>number</code></td><td>Sí</td><td>Precio base (<code>&gt;= 0</code>, máx. 2 decimales). Si <code>modo_cobro</code> es <code>POR_UNIDAD</code>, es el precio por cada unidad.</td></tr>
+            <tr><td><code>moneda</code></td><td><code>string</code></td><td>No</td><td>Código de 3 letras. Por defecto <code>"BOB"</code>.</td></tr>
+            <tr><td><code>modo_cobro</code></td><td><code>enum</code></td><td>No</td><td><code>"FIJO"</code> (por defecto) o <code>"POR_UNIDAD"</code>.</td></tr>
+            <tr><td><code>recurso_cobro</code></td><td><code>string | null</code></td><td>Condicional</td><td>Obligatorio si <code>modo_cobro</code> es <code>"POR_UNIDAD"</code> (ej. <code>"vehiculos"</code>, <code>"almacenes"</code>). No se envía si es <code>"FIJO"</code>.</td></tr>
+            <tr><td><code>limites</code></td><td><code>Record&lt;string, number&gt;</code></td><td>No</td><td>Topes máximos (enteros <code>&gt;= 0</code>). <strong>Lo que no figure queda sin límite.</strong></td></tr>
+            <tr><td><code>opciones</code></td><td><code>Record&lt;string, boolean&gt;</code></td><td>No</td><td>Funcionalidades habilitadas (<code>true</code>/<code>false</code>). <strong>Lo que no figure queda apagado.</strong></td></tr>
+          </tbody>
+        </table>
+
+        <h3>Ejemplos de creación de planes</h3>
+
+        <p><strong>1. Plan mensual con precio fijo:</strong></p>
+        <pre><code>{
+  "sistema": "INVENTARIO",
+  "nombre_plan": "BASICO",
+  "descripcion": "Hasta 2 almacenes y 500 productos",
+  "tipo_plan": "MENSUAL",
+  "precio": 250,
+  "moneda": "BOB",
+  "modo_cobro": "FIJO",
+  "limites": {
+    "almacenes": 2,
+    "productos": 500,
+    "usuarios": 5
+  },
+  "opciones": {
+    "permite_promedio": true,
+    "permite_peps": false,
+    "permite_ueps": false
+  }
+}</code></pre>
+
+        <p><strong>2. Plan mensual cobrado por unidad:</strong></p>
+        <pre><code>{
+  "sistema": "LOGISTICA",
+  "nombre_plan": "FLOTA_PRO",
+  "descripcion": "Cobro por vehículo activo",
+  "tipo_plan": "MENSUAL",
+  "precio": 50,
+  "moneda": "BOB",
+  "modo_cobro": "POR_UNIDAD",
+  "recurso_cobro": "vehiculos",
+  "limites": {
+    "vehiculos": 30
+  },
+  "opciones": {
+    "gps_activado": true
+  }
+}</code></pre>
+
+        <p><strong>3. Plan perpetuo (licencia única + soporte opcional al contratar):</strong></p>
+        <pre><code>{
+  "sistema": "INVENTARIO",
+  "nombre_plan": "LICENCIA_PERPETUA",
+  "tipo_plan": "PERPETUO",
+  "precio": 5000,
+  "moneda": "BOB",
+  "modo_cobro": "FIJO",
+  "opciones": {
+    "permite_peps": true,
+    "permite_ueps": true,
+    "permite_promedio": true
+  }
+}</code></pre>
+
+        <h3>Reglas importantes sobre planes y contratación</h3>
+        <ul>
+          <li><strong>Cambios en el catálogo no alteran contratos vigentes:</strong> Al editar un plan (<span class="method patch">PATCH</span> <code>/api/planes/:id</code>) o darlo de baja (<span class="method delete">DELETE</span> <code>/api/planes/:id</code>), las empresas que ya lo contrataron conservan su copia de <code>limites</code> y su <code>precio_final_acordado</code>.</li>
+          <li><strong>Contratación (<span class="method post">POST</span> <code>/api/planes-suscripcion</code>, solo administrador):</strong>
+            <ul>
+              <li>La empresa debe existir previamente en <code>empresas</code> (creada con <code>POST /api/empresas</code>) y el plan debe pertenecer al mismo <code>sistema</code>.</li>
+              <li>Una empresa solo puede tener <strong>un plan activo</strong> por sistema.</li>
+              <li>Se puede negociar un <code>precio_final_acordado</code> diferente al del plan.</li>
+              <li>Se pueden sobrescribir <code>limites</code> (reemplaza el objeto completo del plan para esa empresa) y <code>opciones</code> (se fusiona con las del plan; si una clave se repite, gana la de la suscripción).</li>
+              <li>Para planes <code>PERPETUO</code>, se puede configurar <code>soporte_cada_meses</code> junto con <code>precio_soporte</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Cobros:</strong> El plan <code>MENSUAL</code> se paga completo en una sola cuota; <code>ANUAL</code>, <code>LICENCIA</code> y <code>SOPORTE</code> admiten pagos parciales en cuotas.</li>
+        </ul>
+      </section>
+
+      <section id="autenticacion">
+        <h2>4. Paso 3: Autenticación y cabeceras para el sistema externo</h2>
+        <p>Todas las peticiones que haga el backend del sistema externo deben incluir:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Cabecera</th>
+              <th>Requerida</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>x-api-key</code></td><td><strong>Siempre</strong></td><td>Clave generada para ese sistema.</td></tr>
+            <tr><td><code>x-sistema</code></td><td><strong>Siempre</strong></td><td>Código del sistema en mayúsculas (ej. <code>INVENTARIO</code>).</td></tr>
+            <tr><td><code>x-usuario</code></td><td><strong>En escritura</strong> (<code>POST</code>, etc.)</td><td>Usuario o identificador del proceso que ejecutó la acción (auditoría, máx. 150 caracteres). En <code>GET</code> es opcional (si se omite, se registra el código del sistema).</td></tr>
+            <tr><td><code>Content-Type</code></td><td>Con body</td><td><code>application/json</code>.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <strong>Aislamiento automático por sistema:</strong> Al enviar <code>x-sistema</code>, no hace falta mandar <code>sistema</code> en query params ni en el body de <code>POST /api/empresas</code>. Si se intenta enviar un sistema distinto al de <code>x-sistema</code>, la API responde <code>403 Forbidden</code>.
+        </div>
+      </section>
+
+      <section id="endpoints">
+        <h2>5. Paso 4: Endpoints que consume el sistema externo</h2>
+        <p>Solo los endpoints marcados con <code>@PermitirSistema()</code> están abiertos para sistemas externos. Cualquier otro endpoint devuelve <code>403 Forbidden</code>.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Método</th>
+              <th>Ruta</th>
+              <th>Tipo</th>
+              <th>Uso principal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="method post">POST</span></td><td><code>/api/empresas</code></td><td>Escritura</td><td>Registrar o actualizar una empresa (upsert por <code>sistema + id_externo</code>).</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/estado-cuenta</code></td><td>Lectura</td><td>Consultar si la empresa está al día o en mora, y obtener sus <code>limites</code> y <code>opciones</code>.</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/empresas</code></td><td>Lectura</td><td>Listar empresas registradas del sistema.</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/planes</code></td><td>Lectura</td><td>Consultar el catálogo de planes activos del sistema.</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/planes-suscripcion</code></td><td>Lectura</td><td>Consultar las suscripciones activas del sistema.</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/periodos</code></td><td>Lectura</td><td>Consultar cobros/periodos (con sus descuentos, cuotas y recibos).</td></tr>
+            <tr><td><span class="method get">GET</span></td><td><code>/api/recibos</code></td><td>Lectura</td><td>Consultar pre-recibos y recibos emitidos.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>5.1 Sincronizar empresa — <span class="method post">POST</span> <code>/api/empresas</code></h3>
+        <p>Único endpoint de escritura habilitado para sistemas externos. Hace un <strong>upsert</strong> por <code>(sistema, id_externo)</code>, por lo que es seguro llamarlo cada vez que una empresa se crea o actualiza en el sistema externo sin riesgo de duplicados.</p>
+        <pre><code>{
+  "id_externo": "emp-42",
+  "nombre": "Comercial Andes SRL",
+  "nit": "1029384015",
+  "correo": "facturacion@andes.com",
+  "telefono": "70012345",
+  "esta_activo": true
+}</code></pre>
+        <ul>
+          <li>Obligatorios: <code>id_externo</code> (string, máx. 100), <code>nombre</code> (string, máx. 200).</li>
+          <li>Opcionales: <code>nit</code> (máx. 50), <code>correo</code> (email válido), <code>telefono</code> (máx. 50), <code>esta_activo</code> (boolean).</li>
+          <li>Si se envía <code>esta_activo: false</code>, ya no se le podrá contratar un nuevo plan.</li>
+        </ul>
+
+        <h3>5.2 Consultar estado de cuenta, límites y opciones — <span class="method get">GET</span> <code>/api/estado-cuenta</code></h3>
+        <p>Endpoint central de operación diaria. Recibe el query param obligatorio <code>id_externo</code>.</p>
+        <pre><code>curl "http://localhost:5010/api/estado-cuenta?id_externo=emp-42" \
+  -H "x-api-key: &lt;CLAVE_DEL_SISTEMA&gt;" \
+  -H "x-sistema: INVENTARIO"</code></pre>
+
+        <p><strong>Ejemplo de respuesta (<code>200 OK</code>):</strong></p>
+        <pre><code>{
+  "isSuccess": true,
+  "message": "Empresa con saldo pendiente por vencer",
+  "data": {
+    "nivel": "POR_VENCER",
+    "mostrar_banner": true,
+    "bloquear": false,
+    "moneda": "BOB",
+    "saldo_pendiente_total": 250,
+    "monto_vencido": 0,
+    "cantidad_vencidos": 0,
+    "dias_mora": 0,
+    "proximo_vencimiento": {
+      "id": 12,
+      "periodo_label": "Diciembre 2026",
+      "fecha_vencimiento": "2026-12-31T23:59:59.999Z",
+      "saldo_pendiente": 250,
+      "dias_para_vencer": 3
+    },
+    "periodos_pendientes": [
+      {
+        "id_periodo": 12,
+        "tipo_cargo": "MENSUAL",
+        "periodo_label": "Diciembre 2026",
+        "fecha_vencimiento": "2026-12-31T23:59:59.999Z",
+        "total_periodo": "250",
+        "monto_pagado_acumulado": "0",
+        "saldo_pendiente": "250",
+        "estado": "PENDIENTE",
+        "moneda": "BOB"
+      }
+    ],
+    "suscripcion": {
+      "id_plan_suscripcion": 5,
+      "nombre_plan": "BASICO",
+      "tipo_plan": "MENSUAL",
+      "estado_plan": "ACTIVO",
+      "fecha_inicio": "2026-12-01T00:00:00.000Z",
+      "fecha_fin": "2026-12-31T23:59:59.999Z",
+      "limites": {
+        "almacenes": 2,
+        "productos": 500,
+        "usuarios": 5
+      },
+      "opciones": {
+        "permite_promedio": true,
+        "permite_peps": false,
+        "permite_ueps": false
+      }
+    }
+  }
+}</code></pre>
+
+        <ul>
+          <li><code>nivel</code>: <code>"AL_DIA"</code> (sin saldos pendientes), <code>"POR_VENCER"</code> (saldos pendientes aún no vencidos) o <code>"EN_MORA"</code> (al menos un periodo vencido con saldo pendiente).</li>
+          <li><code>mostrar_banner</code>: <code>true</code> cuando <code>nivel !== "AL_DIA"</code>.</li>
+          <li><code>bloquear</code>: <code>true</code> solo si <code>nivel === "EN_MORA"</code> y <code>REGLAS_NEGOCIO.bloquearPorMora</code> está activada (actualmente <code>false</code>).</li>
+          <li><code>suscripcion</code>: puede ser <code>null</code> si la empresa aún no tiene un plan contratado o fue dada de baja.</li>
+          <li><code>suscripcion.limites</code>: lo que <strong>no aparece</strong> no tiene tope.</li>
+          <li><code>suscripcion.opciones</code>: mezcla de <code>plan.opciones</code> + <code>suscripcion.opciones</code>; lo que <strong>no aparece</strong> está apagado (<code>false</code>).</li>
+          <li>Si la empresa no fue registrada antes con <code>POST /api/empresas</code>, responde <code>404 Not Found</code>.</li>
+        </ul>
+
+        <h3>5.3 Endpoints de consulta adicionales (paginados)</h3>
+        <p>Todos aceptan <code>page</code> (defecto <code>1</code>) y <code>limit</code> (defecto <code>20</code>, máximo <code>200</code>):</p>
+        <ul>
+          <li><span class="method get">GET</span> <code>/api/empresas</code> — Filtros: <code>id_externo</code>, <code>page</code>, <code>limit</code>.</li>
+          <li><span class="method get">GET</span> <code>/api/planes</code> — Filtros: <code>page</code>, <code>limit</code>. Útil para mostrar el catálogo de planes disponibles.</li>
+          <li><span class="method get">GET</span> <code>/api/planes-suscripcion</code> — Filtros: <code>id_externo</code>, <code>page</code>, <code>limit</code>. Incluye <code>plan</code> y <code>empresa</code>.</li>
+          <li><span class="method get">GET</span> <code>/api/periodos</code> — Filtros: <code>id_externo</code>, <code>id_plan_suscripcion</code>, <code>estado</code> (<code>PENDIENTE</code> | <code>PARCIAL</code> | <code>PAGADO</code> | <code>VENCIDO</code> | <code>ANULADO</code>; vacío = todos menos <code>ANULADO</code>), <code>tipo_cargo</code> (<code>MENSUAL</code> | <code>ANUAL</code> | <code>LICENCIA</code> | <code>SOPORTE</code>), <code>page</code>, <code>limit</code>.</li>
+          <li><span class="method get">GET</span> <code>/api/recibos</code> — Filtros: <code>id_externo</code>, <code>id_periodo</code>, <code>tipo_documento</code> (<code>PRERECIBO</code> | <code>RECIBO</code>), <code>page</code>, <code>limit</code>. Incluye <code>detalles</code> y <code>empresa_emisora</code>.</li>
+        </ul>
+      </section>
+
+      <section id="respuestas">
+        <h2>6. Convenciones de respuesta, validación y errores</h2>
+
+        <h3>6.1 Validación estricta de entrada</h3>
+        <p>La API utiliza <code>ValidationPipe</code> con <code>whitelist: true</code> y <code>forbidNonWhitelisted: true</code>. <strong>Nunca envíes campos extra</strong> que no estén en el DTO o recibirás <code>400 Bad Request</code>.</p>
+
+        <h3>6.2 Formato de respuesta estándar (<code>ApiResponse</code>)</h3>
+        <pre><code>{
+  "isSuccess": true,
+  "message": "Descripción del resultado",
+  "data": { },
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 45,
+    "totalPages": 3,
+    "hasNext": true,
+    "hasPrev": false
+  }
+}</code></pre>
+        <div class="callout warn">
+          <strong>Atención con <code>isSuccess: false</code>:</strong> Cuando falla una regla de negocio, la API puede devolver HTTP <code>200</code>/<code>201</code> con <code>"isSuccess": false</code>, <code>"data": null</code> y el motivo en <code>"message"</code>. Verifica siempre <code>response.ok &amp;&amp; body.isSuccess</code>.
+        </div>
+
+        <h3>6.3 Formato de errores HTTP (<code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>)</h3>
+        <pre><code>{
+  "statusCode": 401,
+  "timestamp": "2026-12-28T20:00:00.000Z",
+  "path": "/api/estado-cuenta?id_externo=emp-42",
+  "message": "Clave de acceso inválida",
+  "error": "Unauthorized"
+}</code></pre>
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Causa habitual</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>400</code></td><td>Falta <code>x-usuario</code> en escritura, formato inválido o campo no permitido en body/query.</td></tr>
+            <tr><td><code>401</code></td><td>Falta <code>x-api-key</code>, clave inválida o sistema inactivo (<code>esta_activo: false</code>).</td></tr>
+            <tr><td><code>403</code></td><td>Endpoint exclusivo del administrador o intento de consultar/escribir otro <code>sistema</code>.</td></tr>
+            <tr><td><code>404</code></td><td>La empresa (<code>id_externo</code>) no existe todavía en la API de Suscripciones.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="implementacion">
+        <h2>7. Qué debe implementar el sistema externo</h2>
+
+        <div class="flow">
+          <div class="flow-step">
+            <div class="step-num">Fase 1 · Configuración</div>
+            <h4>Alta y catálogo (Admin)</h4>
+            <p>El administrador crea el sistema (<code>POST /sistemas</code>), genera la API key (<code>POST /sistemas/:codigo/clave</code>) y carga sus planes (<code>POST /planes</code>).</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">Fase 2 · Sincronización</div>
+            <h4>Alta de empresas</h4>
+            <p>El backend externo llama a <code>POST /empresas</code> al crear/editar una empresa. Luego el administrador le contrata un plan (<code>POST /planes-suscripcion</code>).</p>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">Fase 3 · Operación diaria</div>
+            <h4>Estado y control</h4>
+            <p>El backend externo consulta <code>GET /estado-cuenta</code>, muestra avisos/bloqueos según corresponda y hace cumplir <code>limites</code> y <code>opciones</code>.</p>
+          </div>
+        </div>
+
+        <h3>Checklist de implementación</h3>
+        <ul class="checklist">
+          <li><strong>Variables de entorno en el backend externo:</strong> <code>SUSCRIPCIONES_API_URL</code>, <code>SUSCRIPCIONES_API_KEY</code> y <code>SUSCRIPCIONES_SISTEMA</code>.</li>
+          <li><strong>Cliente HTTP centralizado:</strong> adjunta automáticamente <code>x-api-key</code>, <code>x-sistema</code> y, en escritura, <code>x-usuario</code>; valida tanto el status HTTP como <code>body.isSuccess</code>.</li>
+          <li><strong>Sincronización de empresas:</strong> invocar <code>POST /api/empresas</code> al crear o editar una empresa usando <code>id_externo</code> como string; ejecutar una carga inicial para empresas ya existentes.</li>
+          <li><strong>Consulta y caché de <code>GET /api/estado-cuenta</code>:</strong> cachear 1–5 minutos por empresa, definir política de fallback ante timeouts y contemplar <code>suscripcion === null</code>.</li>
+          <li><strong>Aplicación de reglas:</strong> mostrar banner con <code>mostrar_banner</code> / <code>saldo_pendiente_total</code> / <code>proximo_vencimiento</code>; restringir si <code>bloquear === true</code>; validar <code>cantidadActual &lt; limites[recurso]</code> si la clave existe; evaluar <code>Boolean(suscripcion?.opciones?.[clave])</code> para feature flags.</li>
+          <li><strong>Facturación para el usuario final (opcional):</strong> exponer en tu propio backend un endpoint proxy hacia <code>GET /api/periodos?id_externo=...</code> y <code>GET /api/recibos?id_externo=...</code> sin exponer nunca la <code>x-api-key</code> al navegador.</li>
+        </ul>
+      </section>
+
+      <section id="alcance">
+        <h2>8. Consideraciones y alcance actual</h2>
+        <ul>
+          <li><strong>Planes <code>POR_UNIDAD</code>:</strong> Actualmente la cantidad de unidades a facturar (<code>cantidad_unidades</code>) se carga manualmente al crear cada periodo desde el administrador (<code>POST /api/periodos</code>). En una fase futura, la API podrá consultar automáticamente <code>url_api</code> del sistema externo.</li>
+          <li><strong>Bloqueo por mora:</strong> Controlado centralmente en <code>back/src/cobros/reglas-negocio.ts</code> (<code>bloquearPorMora: false</code> por defecto). Conviene respetar el campo <code>bloquear</code> de <code>GET /api/estado-cuenta</code> desde el inicio para que, cuando se active, no requiera cambios en los sistemas integrados.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

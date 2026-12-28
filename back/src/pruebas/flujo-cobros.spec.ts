@@ -399,4 +399,127 @@ describe('flujo de cobros', () => {
         .body.isSuccess,
     ).toBe(false);
   });
+
+  it('un descuento del 100% deja el periodo pagado y al quitarlo vuelve a deberse', async () => {
+    const { id } = await prepararPeriodo('MENSUAL');
+    const con = await pedir('POST', `/periodos/${id}/descuentos`, {
+      motivo: 'Cortesía',
+      valor: 100,
+    });
+    expect(con.body.data).toMatchObject({
+      estado: 'PAGADO',
+      saldo_pendiente: 0,
+    });
+    const sin = await pedir(
+      'DELETE',
+      `/periodos/${id}/descuentos/${con.body.data.descuentos[0].id_descuento_periodo}`,
+    );
+    expect(sin.body.data).toMatchObject({
+      estado: 'PENDIENTE',
+      saldo_pendiente: 300,
+    });
+  });
+
+  describe('combos', () => {
+    const contratar = async (
+      sistema: string,
+      id_externo: string,
+      precio: number,
+    ) => {
+      const plan = await pedir('POST', '/planes', {
+        sistema,
+        nombre_plan: `Plan ${sistema}`,
+        tipo_plan: 'MENSUAL',
+        precio,
+      });
+      const contrato = await pedir('POST', '/planes-suscripcion', {
+        sistema,
+        id_externo,
+        id_plan: plan.body.data.id_plan,
+        fecha_inicio: iso(hoy),
+      });
+      return contrato.body.data.id_plan_suscripcion as number;
+    };
+    const cobrar = async (id_plan_suscripcion: number, mes: number) =>
+      (
+        await pedir('POST', '/periodos', {
+          id_plan_suscripcion,
+          tipo_cargo: 'MENSUAL',
+          fecha_inicio_periodo: iso(sumarMesesCorrido(hoy, mes)),
+        })
+      ).body.data.total_periodo as number;
+    const detalle = (id_plan_suscripcion: number) => ({
+      id_plan_suscripcion,
+      valor: 10,
+      limite_periodos: 2,
+    });
+    let a: number;
+    let b: number;
+
+    beforeEach(async () => {
+      a = await contratar('LOGISTICA', '15', 1000);
+      b = await contratar('INVENTARIO', 'cm4abc', 500);
+      await pedir('POST', '/clientes', { nombre: 'Grupo', nit: '99' });
+      await pedir('POST', '/clientes/1/empresas', {
+        sistema: 'LOGISTICA',
+        id_externo: '15',
+      });
+    });
+    const vincularB = () =>
+      pedir('POST', '/clientes/1/empresas', {
+        sistema: 'INVENTARIO',
+        id_externo: 'cm4abc',
+      });
+    const crearCombo = (ids = [a, b]) =>
+      pedir('POST', '/combos', {
+        id_cliente: 1,
+        nombre: 'Combo',
+        detalles: ids.map(detalle),
+      });
+
+    it('descuenta los 2 primeros meses de cada sistema', async () => {
+      await vincularB();
+      expect((await crearCombo()).body.isSuccess).toBe(true);
+      const totales: number[][] = [];
+      for (const mes of [0, 1, 2])
+        totales.push([await cobrar(a, mes), await cobrar(b, mes)]);
+      expect(totales).toEqual([
+        [900, 450],
+        [900, 450],
+        [1000, 500],
+      ]);
+    });
+
+    it('al dar de baja un sistema, el otro pierde el descuento que le quedaba', async () => {
+      await vincularB();
+      await crearCombo();
+      expect(await cobrar(a, 0)).toBe(900);
+      const baja = await pedir('DELETE', `/planes-suscripcion/${b}`);
+      expect(baja.body.message).toContain('combo finalizado');
+      expect(db.combos[0]).toMatchObject({ estado: 'FINALIZADO' });
+      expect(await cobrar(a, 1)).toBe(1000);
+      // Lo ya cobrado no cambia
+      expect(db.periodos[0].total_periodo).toBe(900);
+    });
+
+    it('rechaza combos mal armados', async () => {
+      // La empresa de INVENTARIO todavía no es del cliente
+      expect((await crearCombo()).body.message).toContain('no es del cliente');
+      await vincularB();
+      expect((await crearCombo([a])).status).toBe(400);
+      expect((await crearCombo([a, a])).body.message).toContain(
+        'sistema distinto',
+      );
+      await crearCombo();
+      expect((await crearCombo()).body.message).toContain(
+        'ya está en el combo',
+      );
+      expect(
+        (await pedir('DELETE', '/descuentos-plan/1')).body.message,
+      ).toContain('finalice el combo');
+      expect(
+        (await pedir('GET', '/combos', undefined, comoInventario())).status,
+      ).toBe(403);
+    });
+  });
 });

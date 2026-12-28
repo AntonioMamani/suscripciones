@@ -3,14 +3,18 @@ import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class PaginacionQueryDto {
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ description: 'Qué página ver', default: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page?: number;
 
-  @ApiPropertyOptional({ default: 20, maximum: 200 })
+  @ApiPropertyOptional({
+    description: 'Cuántos resultados por página',
+    default: 20,
+    maximum: 200,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

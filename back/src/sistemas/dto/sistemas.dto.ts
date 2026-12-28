@@ -15,19 +15,30 @@ import {
 } from 'class-validator';
 
 export class CrearSistemaDto {
-  @ApiProperty({ example: 'INVENTARIO' })
+  @ApiProperty({
+    description:
+      'Nombre corto y único: mayúsculas, sin espacios. No se puede cambiar después',
+    example: 'INVENTARIO',
+  })
   @Matches(/^[A-Z][A-Z0-9_]{1,49}$/, {
     message: 'codigo debe ir en mayúsculas, sin espacios',
   })
   codigo!: string;
 
-  @ApiProperty({ example: 'Inventarios y ventas' })
+  @ApiProperty({
+    description: 'Nombre para mostrar',
+    example: 'Inventarios y ventas',
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(150)
   nombre!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Dirección del sistema, para consultarle cosas más adelante. Hoy no se usa: puedes no enviarla',
+    example: 'https://api.ejemplo.com',
+  })
   @IsOptional()
   @IsUrl({ require_tld: false })
   url_api?: string;
@@ -36,7 +47,10 @@ export class CrearSistemaDto {
 export class ActualizarSistemaDto extends PartialType(
   OmitType(CrearSistemaDto, ['codigo'] as const),
 ) {
-  @ApiPropertyOptional({ description: 'false corta el acceso del sistema' })
+  @ApiPropertyOptional({
+    description: 'false: su clave deja de funcionar. true: vuelve a funcionar',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   esta_activo?: boolean;

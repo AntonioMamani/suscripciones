@@ -11,6 +11,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
     "clave:admin": "ts-node -r tsconfig-paths/register src/seguridad/generar-clave-admin.ts",
+    "datos:ejemplo": "ts-node -r tsconfig-paths/register src/pruebas/datos-ejemplo.ts",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "jest"
   },

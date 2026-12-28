@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ClientesModule } from './clientes/clientes.module';
+import { CombosModule } from './combos/combos.module';
 import { CuotasModule } from './cuotas/cuotas.module';
 import { DescuentosPlanModule } from './descuentos-plan/descuentos-plan.module';
 import { EmpresasEmisorasModule } from './empresas-emisoras/empresas-emisoras.module';
@@ -22,9 +24,11 @@ import { TasksModule } from './tasks/tasks.module';
     PrismaModule,
     SistemasModule,
     EmpresasModule,
+    ClientesModule,
     PlanesModule,
     PlanesSuscripcionModule,
     DescuentosPlanModule,
+    CombosModule,
     PeriodosModule,
     CuotasModule,
     RecibosModule,

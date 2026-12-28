@@ -6,24 +6,32 @@ import { PaginacionQueryDto } from 'src/common/pagination/dto/paginacion-query.d
 export const TIPOS_DOCUMENTO = ['PRERECIBO', 'RECIBO'] as const;
 
 export class ListarRecibosQueryDto extends PaginacionQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Para ver solo un sistema. Vacío = todos',
+  })
   @IsOptional()
   @IsString()
   sistema?: string;
 
-  @ApiPropertyOptional({ description: 'ID de la empresa en su sistema' })
+  @ApiPropertyOptional({
+    description: 'Para ver solo una empresa: el ID que tiene en su sistema',
+  })
   @IsOptional()
   @IsString()
   id_externo?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Para ver solo los de un cobro' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   id_periodo?: number;
 
-  @ApiPropertyOptional({ enum: TIPOS_DOCUMENTO })
+  @ApiPropertyOptional({
+    description:
+      'PRERECIBO: aviso antes de pagar. RECIBO: comprobante del pago. Vacío = ambos',
+    enum: TIPOS_DOCUMENTO,
+  })
   @IsOptional()
   @IsIn(TIPOS_DOCUMENTO)
   tipo_documento?: string;

@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   construirCargo,
+  estadoSegunSaldo,
   periodoLabel,
   PromoDisponible,
   r2,
@@ -15,6 +16,7 @@ import {
   bloquearPorPeriodo,
   bloquearSuscripcion,
   calcularFechaFinCobertura,
+  extenderCobertura,
 } from 'src/cobros/suscripcion-tx';
 import {
   construirMeta,
@@ -33,6 +35,8 @@ import {
   DescuentoPeriodoDto,
   ListarPeriodosQueryDto,
 } from './dto/periodos.dto';
+
+const CON_COBERTURA = ['MENSUAL', 'ANUAL'];
 
 @Injectable()
 export class PeriodosService {
@@ -140,7 +144,6 @@ export class PeriodosService {
         hoy: inicioDeDia(new Date()),
       });
 
-      // Crear un periodo no extiende la cobertura: eso pasa al pagarlo completo.
       const creado = await tx.periodos.create({
         data: {
           ...periodo,
@@ -157,6 +160,12 @@ export class PeriodosService {
         },
         include: { descuentos: true },
       });
+      // Crear un periodo no extiende la cobertura: eso pasa al pagarlo. Con 100% de descuento ya nace pagado.
+      if (
+        creado.estado === 'PAGADO' &&
+        CON_COBERTURA.includes(creado.tipo_cargo)
+      )
+        await extenderCobertura(tx, s, usuario);
       return exito('Periodo creado exitosamente', conLabel(creado));
     });
   }
@@ -197,7 +206,7 @@ export class PeriodosService {
       // Si la cobertura terminaba justo con este periodo, se recalcula sin él.
       const s = periodo.plan_suscripcion;
       const dabaCobertura =
-        ['MENSUAL', 'ANUAL'].includes(periodo.tipo_cargo) &&
+        CON_COBERTURA.includes(periodo.tipo_cargo) &&
         s.fecha_fin &&
         periodo.fecha_fin_periodo &&
         finDeDia(s.fecha_fin).getTime() ===
@@ -339,7 +348,8 @@ export class PeriodosService {
     if (!periodo)
       throw new NotFoundException(`Periodo con ID ${id} no encontrado`);
     const editable =
-      ['PENDIENTE', 'VENCIDO'].includes(periodo.estado) &&
+      // PAGADO sin pagos = cubierto por un descuento del 100%
+      ['PENDIENTE', 'VENCIDO', 'PAGADO'].includes(periodo.estado) &&
       Number(periodo.monto_pagado_acumulado) === 0;
     return editable ? periodo : null;
   }
@@ -357,7 +367,10 @@ export class PeriodosService {
     );
     const periodo = await tx.periodos.findUniqueOrThrow({
       where: { id_periodo: id },
-      include: { descuentos: { where: { esta_activo: true } } },
+      include: {
+        descuentos: { where: { esta_activo: true } },
+        plan_suscripcion: { include: { plan: true } },
+      },
     });
     const subtotal = Number(periodo.subtotal_periodo);
     const suma = periodo.descuentos.reduce(
@@ -366,19 +379,40 @@ export class PeriodosService {
     );
     const descuento_total = r2(Math.min(suma, subtotal));
     const total_periodo = r2(subtotal - descuento_total);
+    const pagado = Number(periodo.monto_pagado_acumulado);
+    const saldo_pendiente = r2(total_periodo - pagado);
     const actualizado = await tx.periodos.update({
       where: { id_periodo: id },
       data: {
         descuento_total,
         total_periodo,
-        saldo_pendiente: r2(
-          total_periodo - Number(periodo.monto_pagado_acumulado),
+        saldo_pendiente,
+        estado: estadoSegunSaldo(
+          saldo_pendiente,
+          pagado,
+          periodo.fecha_vencimiento,
+          inicioDeDia(new Date()),
         ),
         fecha_modificacion: new Date(),
         usuario_modificacion: usuario,
       },
       include: { descuentos: { where: { esta_activo: true } } },
     });
+    if (CON_COBERTURA.includes(periodo.tipo_cargo)) {
+      const s = periodo.plan_suscripcion;
+      if (actualizado.estado === 'PAGADO') {
+        await extenderCobertura(tx, s, usuario);
+      } else if (periodo.estado === 'PAGADO') {
+        const cobertura = await calcularFechaFinCobertura(tx, s);
+        if (cobertura)
+          await actualizarFechaFin(
+            tx,
+            s.id_plan_suscripcion,
+            cobertura,
+            usuario,
+          );
+      }
+    }
     return conLabel(actualizado);
   }
 }

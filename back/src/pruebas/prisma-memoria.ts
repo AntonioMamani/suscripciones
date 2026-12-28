@@ -1,7 +1,9 @@
 /** Base en memoria para las pruebas: imita solo lo que usa este back. No revisa el SQL ni los bloqueos. */
 const CLAVES: Record<string, string> = {
   sistemas: 'codigo',
+  clientes: 'id_cliente',
   empresas: 'id_empresa',
+  combos: 'id_combo',
   planes: 'id_plan',
   planes_suscripcion: 'id_plan_suscripcion',
   descuentos_plan: 'id_descuento_plan',
@@ -19,7 +21,14 @@ const RELACIONES: Record<string, Record<string, [string, string, boolean]>> = {
     empresa: ['empresas', 'id_empresa', false],
     plan: ['planes', 'id_plan', false],
   },
+  clientes: {
+    empresas: ['empresas', 'id_cliente', true],
+  },
+  combos: {
+    descuentos: ['descuentos_plan', 'id_combo', true],
+  },
   descuentos_plan: {
+    plan_suscripcion: ['planes_suscripcion', 'id_plan_suscripcion', false],
     descuentos_periodos: ['descuentos_periodo', 'id_descuento_plan', true],
   },
   periodos: {
@@ -46,7 +55,10 @@ const POR_DEFECTO: Record<string, any> = {
     tipo_descuento: 'PORCENTAJE',
     aplica_a: 'TODOS',
     limite_periodos: 1,
+    id_combo: null,
   },
+  combos: { estado: 'ACTIVO' },
+  empresas: { id_cliente: null },
   planes_suscripcion: { limites: null, opciones: null },
   periodos: { monto_pagado_acumulado: 0 },
   recibos: { estado: 'EMITIDO' },
