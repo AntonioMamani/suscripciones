@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== SISTEMAS Y EMPRESAS =====================
+
+/// Sistemas que usan este back: LOGISTICA, PLANNER, INVENTARIO y los que vengan.
+model sistemas {
+  codigo               String    @id
+  nombre               String
+  url_api              String? // Para consultar el consumo de la empresa en su sistema
+  api_key_hash         String? // Hash de la clave con la que el sistema se identifica
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  empresas empresas[]
+  planes   planes[]
+}
+
+/// Copia mínima de la empresa para poder cobrarle; el resto de sus datos vive en su sistema.
+model empresas {
+  id_empresa           Int       @id @default(autoincrement())
+  sistema              String
+  id_externo           String // ID de la empresa en su sistema (número o cuid, guardado como texto)
+  nombre               String
+  nit                  String?
+  correo               String?
+  telefono             String?
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  sistema_ref        sistemas             @relation(fields: [sistema], references: [codigo])
+  planes_suscripcion planes_suscripcion[]
+
+  @@unique([sistema, id_externo])
+}
+
+// ===================== PLANES =====================
+
+/// Catálogo de planes de cada sistema.
+model planes {
+  id_plan              Int       @id @default(autoincrement())
+  sistema              String
+  nombre_plan          String
+  descripcion          String?
+  tipo_plan            String    @default("MENSUAL") // MENSUAL | ANUAL | PERPETUO
+  duracion_meses       Int?
+  precio               Decimal   @db.Decimal(12, 2)
+  moneda               String    @default("BOB")
+  modo_cobro           String    @default("FIJO") // FIJO | POR_UNIDAD
+  recurso_cobro        String? // Qué se cuenta si es POR_UNIDAD: "vehiculos" (LOGISTICA), "almacenes" (INVENTARIO)
+  limites              Json? // {"vehiculos": 20} o {"almacenes": 3, "productos": 500}. Lo que no figura no tiene límite
+  opciones             Json? // {"permite_peps": true}
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  sistema_ref        sistemas             @relation(fields: [sistema], references: [codigo])
+  planes_suscripcion planes_suscripcion[]
+
+  @@index([sistema, esta_activo])
+}
+
+/// Plan contratado por una empresa. El back debe validar que ambos sean del mismo sistema.
+model planes_suscripcion {
+  id_plan_suscripcion   Int       @id @default(autoincrement())
+  id_empresa            Int
+  id_plan               Int
+  fecha_inicio          DateTime
+  fecha_fin             DateTime?
+  precio_final_acordado Decimal   @db.Decimal(12, 2)
+  soporte_cada_meses    Int?
+  precio_soporte        Decimal?  @db.Decimal(12, 2)
+  estado_plan           String
+  limites               Json? // Copia de los límites del plan al contratar; se pueden ajustar para esta empresa
+  opciones              Json? // Extras de esta empresa, p. ej. {"gps_activado": true}
+  esta_activo           Boolean   @default(true)
+  fecha_registro        DateTime  @default(now())
+  usuario_registro      String
+  fecha_modificacion    DateTime?
+  usuario_modificacion  String?
+  fecha_eliminacion     DateTime?
+  usuario_eliminacion   String?
+
+  empresa    empresas          @relation(fields: [id_empresa], references: [id_empresa])
+  plan       planes            @relation(fields: [id_plan], references: [id_plan])
+  descuentos descuentos_plan[]
+  periodos   periodos[]
+
+  @@index([id_empresa, esta_activo])
+  @@index([id_plan])
+}
+
+/// Promociones pactadas para el plan de una empresa.
+model descuentos_plan {
+  id_descuento_plan    Int       @id @default(autoincrement())
+  id_plan_suscripcion  Int
+  nombre               String
+  tipo_descuento       String    @default("PORCENTAJE") // PORCENTAJE | MONTO_FIJO
+  valor                Decimal   @db.Decimal(12, 2)
+  aplica_a             String    @default("TODOS") // MENSUAL | ANUAL | LICENCIA | SOPORTE | TODOS
+  limite_periodos      Int       @default(1)
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  plan_suscripcion    planes_suscripcion   @relation(fields: [id_plan_suscripcion], references: [id_plan_suscripcion])
+  descuentos_periodos descuentos_periodo[]
+
+  @@index([id_plan_suscripcion, esta_activo])
+}
+
+// ===================== COBROS =====================
+
+model periodos {
+  id_periodo             Int       @id @default(autoincrement())
+  id_plan_suscripcion    Int
+  tipo_cargo             String // MENSUAL | ANUAL | LICENCIA | SOPORTE
+  fecha_inicio_periodo   DateTime
+  fecha_fin_periodo      DateTime?
+  fecha_vencimiento      DateTime?
+  cantidad_unidades      Int       @default(1)
+  precio_unitario        Decimal   @db.Decimal(12, 2)
+  subtotal_periodo       Decimal   @db.Decimal(12, 2)
+  descuento_total        Decimal   @default(0) @db.Decimal(12, 2)
+  total_periodo          Decimal   @db.Decimal(12, 2)
+  monto_pagado_acumulado Decimal   @default(0) @db.Decimal(12, 2)
+  saldo_pendiente        Decimal   @db.Decimal(12, 2)
+  moneda                 String    @default("BOB")
+  estado                 String    @default("PENDIENTE") // PENDIENTE | PARCIAL | PAGADO | VENCIDO | ANULADO
+  observaciones          String?
+  esta_activo            Boolean   @default(true)
+  fecha_registro         DateTime  @default(now())
+  usuario_registro       String
+  fecha_modificacion     DateTime?
+  usuario_modificacion   String?
+  fecha_eliminacion      DateTime?
+  usuario_eliminacion    String?
+
+  plan_suscripcion planes_suscripcion   @relation(fields: [id_plan_suscripcion], references: [id_plan_suscripcion])
+  descuentos       descuentos_periodo[]
+  cuotas           cuotas[]
+  recibos          recibos[]
+
+  @@index([id_plan_suscripcion, tipo_cargo, fecha_inicio_periodo])
+  @@index([estado, fecha_vencimiento])
+}
+
+/// Descuentos ya aplicados a un periodo (de una promoción o manuales).
+model descuentos_periodo {
+  id_descuento_periodo Int       @id @default(autoincrement())
+  id_periodo           Int
+  id_descuento_plan    Int?
+  nro_aplicacion       Int?
+  motivo               String
+  tipo_descuento       String    @default("PORCENTAJE") // PORCENTAJE | MONTO_FIJO
+  valor                Decimal   @db.Decimal(12, 2)
+  monto_descontado     Decimal   @db.Decimal(12, 2)
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  periodo        periodos         @relation(fields: [id_periodo], references: [id_periodo])
+  descuento_plan descuentos_plan? @relation(fields: [id_descuento_plan], references: [id_descuento_plan])
+
+  @@index([id_periodo, esta_activo])
+  @@index([id_descuento_plan, esta_activo])
+}
+
+model cuotas {
+  id_cuota                   Int       @id @default(autoincrement())
+  id_periodo                 Int
+  nro_cuota                  Int
+  fecha_pago                 DateTime
+  metodo_pago                String // EFECTIVO | QR | DEPOSITO_BANCARIO | TRANSFERENCIA
+  monto_pagado               Decimal   @db.Decimal(12, 2)
+  saldo_pendiente_resultante Decimal   @db.Decimal(12, 2)
+  nro_comprobante_pago       String?
+  observaciones              String?
+  esta_activo                Boolean   @default(true)
+  fecha_registro             DateTime  @default(now())
+  usuario_registro           String
+  fecha_eliminacion          DateTime?
+  usuario_eliminacion        String?
+
+  periodo periodos @relation(fields: [id_periodo], references: [id_periodo])
+  recibo  recibos?
+
+  @@index([id_periodo, esta_activo, nro_cuota])
+}
+
+// ===================== RECIBOS =====================
+
+model recibos {
+  id_recibo           Int       @id @default(autoincrement())
+  id_empresa_emisora  Int
+  id_periodo          Int
+  id_cuota            Int?      @unique
+  tipo_documento      String // PRERECIBO | RECIBO
+  nro_recibo          String    @unique
+  fecha_emision       DateTime
+  monto_total         Decimal   @db.Decimal(12, 2)
+  moneda              String    @default("BOB")
+  estado              String    @default("EMITIDO") // EMITIDO | ANULADO
+  esta_activo         Boolean   @default(true)
+  fecha_registro      DateTime  @default(now())
+  usuario_registro    String
+  fecha_eliminacion   DateTime?
+  usuario_eliminacion String?
+
+  empresa_emisora empresas_emisoras  @relation(fields: [id_empresa_emisora], references: [id_empresa_emisora])
+  periodo         periodos           @relation(fields: [id_periodo], references: [id_periodo])
+  cuota           cuotas?            @relation(fields: [id_cuota], references: [id_cuota])
+  detalles        recibos_detalles[]
+
+  @@index([id_periodo, tipo_documento, esta_activo])
+}
+
+model recibos_detalles {
+  id_detalle_recibo Int     @id @default(autoincrement())
+  id_recibo         Int
+  descripcion       String
+  unidades          Int     @default(1)
+  precio_unitario   Decimal @db.Decimal(12, 2)
+  subtotal          Decimal @db.Decimal(12, 2)
+
+  recibo recibos @relation(fields: [id_recibo], references: [id_recibo], onDelete: Cascade)
+
+  @@index([id_recibo])
+}
+
+/// Empresa que emite los recibos (quien cobra), no la que paga.
+model empresas_emisoras {
+  id_empresa_emisora   Int       @id @default(autoincrement())
+  nombre               String
+  subtitulo            String?
+  nit                  String
+  direccion            String
+  telefono             String?
+  correo               String?
+  web                  String?
+  firma                String?
+  eslogan              String?
+  formas_pago          String?
+  titular_cuenta       String?
+  nro_cuenta           String?
+  banco                String?
+  logo                 String?
+  esta_activo          Boolean   @default(true)
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+  fecha_eliminacion    DateTime?
+  usuario_eliminacion  String?
+
+  recibos recibos[]
+}
+
+/// Numeración de documentos por año, con su formato de impresión.
+model correlativos {
+  id_correlativo       Int       @id @default(autoincrement())
+  entidad              String // RECIBO | PRERECIBO
+  anio                 Int
+  nro_correlativo      Int       @default(0)
+  abreviatura          String
+  imprimir_formato     String // Usa {abreviatura}, {correlativo} y {anio}
+  fecha_registro       DateTime  @default(now())
+  usuario_registro     String
+  fecha_modificacion   DateTime?
+  usuario_modificacion String?
+
+  @@unique([entidad, anio])
+}
